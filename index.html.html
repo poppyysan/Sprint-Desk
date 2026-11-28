@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprint Desk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700&family=Nunito:wght@400;700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Playfair+Display:ital,wght@0,600;1,500&family=Source+Serif+4:ital,wght@0,400;0,700;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+/* layout: top nav, then one view at a time: shelf, book, chapter card, sprint, style */
+:root{--bg:#f6dde4;--panel:#fcf0f3;--paper:#fffaf8;--ink:#2b2024;--muted:#76585f;--line:#e0b9c4;--accent:#8f3558;--on:#fff;--ui:Figtree,system-ui,sans-serif;--prose:'Source Serif 4',Georgia,serif;--head:'Playfair Display',Georgia,serif;color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--ui);padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app,header,#note{max-width:980px;margin-inline:auto}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:18px}
+header strong{font:italic 500 24px var(--head);color:var(--accent)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+a{color:var(--accent)}
+nav a{text-decoration:none;padding:6px 12px;border-radius:20px;color:var(--ink)}
+nav a[aria-current]{background:var(--accent);color:var(--on)}
+h1{font:600 28px var(--head);margin:0 0 12px;overflow-wrap:anywhere}h2{font-size:16px;margin:20px 0 8px}
+button,input,textarea,select,.btn{font:inherit;color:inherit}
+button,.btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+.main{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:not([type=color]):not([type=file]),textarea,select{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{min-height:130px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-block:8px}
+.row input:not([type=color]):not([type=file]){flex:1;width:auto}
+.small{font-size:13px;color:var(--muted)}
+#note{background:var(--paper);border:1px solid var(--accent);border-radius:8px;padding:8px 12px;margin-bottom:12px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.tile{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+.cover{aspect-ratio:2/3;width:100%;border-radius:6px 12px 12px 6px;background:var(--c,var(--accent));color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;font:italic 500 20px var(--head);overflow:hidden;position:relative;box-shadow:0 4px 12px #0002}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shelf.boxes .tile{background:var(--panel);border:2px solid var(--c,var(--line));border-radius:12px;padding:10px}
+.shelf.list{grid-template-columns:minmax(0,1fr);gap:10px}
+.shelf.list .tile{flex-direction:row;align-items:center;gap:14px;background:var(--panel);border-radius:10px;padding:10px}
+.shelf.list .cover{width:54px;flex:none;font-size:0;padding:0}
+.two{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:620px){.two{grid-template-columns:minmax(0,1fr)}.two>div:first-child{max-width:220px}}
+.chapters{list-style:none;padding:0;margin:0}
+.chapters a{display:flex;justify-content:space-between;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:6px;display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.bar button{padding:5px 9px;min-width:34px}
+.card{max-width:680px;margin:8px auto;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:8px}
+.inner{border:1px solid var(--line);border-radius:12px;padding:24px clamp(14px,5vw,44px) 32px}
+.kicker{text-align:center;color:var(--muted);letter-spacing:.3em;font-size:12px;font-weight:700}
+.card input#ctitle,.card input#pov{border:0;background:none;text-align:center;padding:2px;border-radius:0}
+.card input#ctitle{font:italic 500 28px var(--head);color:var(--accent)}
+.card input#pov{font-size:13px;font-weight:700;color:var(--accent)}
+.rule{border:0;border-top:1px solid var(--line);margin:14px 0 18px}
+.card.plain{border-radius:0;border-width:1px;padding:0}.card.plain .inner{border:0}.card.plain .kicker{letter-spacing:0}
+#ed{min-height:50vh;outline:none;font:17px/1.65 var(--prose);white-space:pre-wrap;overflow-wrap:anywhere}
+#ed p{margin:0 0 .75em}#ed h2{font-size:21px}
+#ed [data-first]{text-indent:2.5em}#ed [data-indent="1"]{margin-left:2em}#ed [data-indent="2"]{margin-left:4em}#ed [data-indent="3"]{margin-left:6em}
+.status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;max-width:680px;margin:8px auto;font-variant-numeric:tabular-nums}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.clock{font-size:52px;font-weight:700;font-variant-numeric:tabular-nums}
+progress{width:100%;accent-color:var(--accent)}
+#board{list-style:none;padding:0}
+#board li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);padding:0}
+.swatch[aria-pressed=true]{border-color:var(--ink)}
+input[type=color]{width:48px;height:34px;border:0;background:none;padding:0}
+body{margin:0;min-height:100vh}img{max-width:100%}[hidden]{display:none!important}
+.signin{text-align:center;padding-top:40px}
+</style></head><body>
+<header><strong>Sprint Desk</strong><nav><a href="#home">My books</a><a href="#sprint">Sprint</a><a href="#style">My style</a><button id="out" hidden>Sign out</button></nav></header>
+<p id="note" role="status" hidden></p>
+<div id="app"></div>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore-compat.js"></script>
+<script>
+(()=>{
+firebase.initializeApp({apiKey:"AIzaSyCBIcJIiwyqpETf1_Fjjok7eeXP9xXHzJU",authDomain:"sprint-desk-6ae25.firebaseapp.com",projectId:"sprint-desk-6ae25",storageBucket:"sprint-desk-6ae25.firebasestorage.app",messagingSenderId:"650403931016",appId:"1:650403931016:web:1555683c444dfc1903903d"});
+const auth=firebase.auth();
+const $=id=>document.getElementById(id), APP=location.origin+location.pathname;
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const day=()=>new Date().toLocaleDateString('en-CA');
+let db=null,uid=null,loaded=false,books=[],chaps=[],writers={},rooms={},ed=null,chap=null,prev=0,delArm='';
+let me={name:'',room:'',sprintId:'',words:0,day:'',today:0};
+let prefs={preset:'rose',bg:'',accent:'',ui:'Figtree',prose:'Source Serif 4',shelf:'covers',page:'card'};
+const note=t=>{$('note').textContent=t;$('note').hidden=!t};
+const fail=e=>note(e&&e.code==='permission-denied'?'Not saved. Check that the Firestore rules were pasted and published. Copy your writing somewhere safe.':'Not saved. Check your connection and copy your newest writing somewhere safe.');
+
+/* saving: private things live under data/users/<me>/, one write at a time */
+const lib=()=>db.collection('data/users/'+uid).doc('lib');
+let chain=Promise.resolve(),timer=0,pending=new Map();
+const write=fn=>(chain=chain.then(fn).catch(fail));
+function save(kind,obj){
+  if(!db){status('Not saved (preview)');return}
+  pending.set(kind+'/'+obj.id,[kind,obj]);status('Saving…');clearTimeout(timer);timer=setTimeout(flush,5000);
+}
+function flush(){
+  clearTimeout(timer);const items=[...pending];
+  for(const [key,[kind,obj]] of items){const copy={...obj};
+    if(new Blob([JSON.stringify(copy)]).size>240000){note('This is too long to save. Move part of the chapter into a new chapter.');continue}
+    write(async()=>{await lib().collection(kind).doc(copy.id).set(copy);const p=pending.get(key);if(p&&JSON.stringify(p[1])===JSON.stringify(copy))pending.delete(key);if(!pending.size){status('Saved');note('')}});
+  }
+}
+function remove(kind,id){pending.delete(kind+'/'+id);if(db)write(()=>lib().collection(kind).doc(id).delete())}
+const status=t=>{const s=$('saved');if(s)s.textContent=t};
+let pubT=0;
+/* my counts: a private copy, plus name and counts in the room I joined */
+function publish(){paint();if(!db||pubT)return;pubT=setTimeout(sendCounts,10000)}
+function sendCounts(){clearTimeout(pubT);pubT=0;if(!db)return;const copy={...me,name:me.name||'Writer'};
+  write(()=>lib().collection('profile').doc('main').set({...me}));
+  if(copy.room)write(()=>db.doc('rooms/'+copy.room+'/writers/'+uid).set(copy));}
+let unsub=[];
+function watchRoom(){unsub.forEach(f=>f());unsub=[];writers={};const r=me.room;if(!db||!r)return;
+  const err=()=>note('The sprint room could not be loaded. Check your connection and the Firestore rules.');
+  unsub=[db.collection('rooms/'+r+'/writers').onSnapshot(s=>{writers={};s.docs.forEach(x=>writers[x.id]=x.data());paint()},err),
+    db.doc('rooms/'+r).onSnapshot(s=>{if(s.exists)rooms[r]=s.data();paint()},err)];}
+
+/* keep only the formatting the editor supports */
+function clean(html){
+  const src=new DOMParser().parseFromString(html,'text/html').body, out=document.createElement('div');
+  const walk=(from,to)=>{for(const n of from.childNodes){
+    if(n.nodeType===3){ if(to===out&&!n.textContent.trim())continue; to.append(n.textContent); continue}
+    if(n.nodeType!==1||/^(SCRIPT|STYLE|META|TITLE)$/.test(n.tagName))continue;
+    let t=n.tagName; if(t==='DIV'&&!n.querySelector('p,div,h1,h2,h3,li'))t='P';
+    if(t==='H1'||t==='H3')t='H2'; if(t==='LI')t='P';
+    if(t==='STRONG')t='B'; if(t==='EM')t='I';
+    if(t==='B'&&n.style.fontWeight==='normal')t='X';
+    let host=to;
+    if(['P','H2','BR','B','I','U'].includes(t)){
+      const el=document.createElement(t); to.append(el); host=el;
+      if(t==='P'||t==='H2'){
+        const a=n.style.textAlign; if(['left','center','right','justify'].includes(a))el.style.textAlign=a;
+        if(/^[1-3]$/.test(n.dataset.indent||''))el.dataset.indent=n.dataset.indent;
+        if(n.hasAttribute('data-first')||parseFloat(n.style.textIndent)>0)el.dataset.first='';
+      }
+    } else if(t==='SPAN'){
+      if(+n.style.fontWeight>=600||n.style.fontWeight==='bold'){const e=document.createElement('b');host.append(e);host=e}
+      if(n.style.fontStyle==='italic'){const e=document.createElement('i');host.append(e);host=e}
+      if((n.style.textDecoration||'').includes('underline')){const e=document.createElement('u');host.append(e);host=e}
+    }
+    walk(n,host);
+  }};
+  walk(src,out); return out.innerHTML;
+}
+function words(root){
+  let s='';(function w(n){for(const c of n.childNodes){if(c.nodeType===3)s+=c.textContent;else{const block=/^(P|H2|BR|DIV)$/.test(c.tagName);if(block)s+=' ';w(c);if(block)s+=' '}}})(root);
+  return (s.match(/\S*[\p{L}\p{N}]\S*/gu)||[]).length;
+}
+
+
+
+/* look */
+const PRESETS={rose:['#f6dde4','#fcf0f3','#fffaf8','#2b2024','#76585f','#e0b9c4','#8f3558'],
+ ocean:['#dcebf2','#eef6f9','#ffffff','#122a36','#4d6977','#b5d0dc','#12607f'],
+ forest:['#dfe8dc','#eff4ed','#fdfefb','#1d2b1e','#566a57','#bdceb9','#2f6b3a'],
+ lilac:['#e6e0f4','#f3f0fb','#fefdff','#241f38','#635c7f','#c9c0e6','#5a43a8'],
+ night:['#12141b','#1b1e28','#222633','#eceef5','#a3a9bd','#373d50','#e7a0b8']};
+const VARS=['bg','panel','paper','ink','muted','line','accent'];
+const dark=h=>{const n=parseInt(h.slice(1),16);return (.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))<140};
+const hex=v=>/^#[0-9a-f]{6}$/i.test(v||'');
+function look(){
+  const c=[...(PRESETS[prefs.preset]||PRESETS.rose)];
+  if(hex(prefs.bg)){const d=dark(prefs.bg);c[0]=prefs.bg;c[1]=`color-mix(in srgb,${prefs.bg} 70%,${d?'#333':'#fff'})`;c[2]=d?'#202229':'#ffffff';c[3]=d?'#f2f2f4':'#1d1d22';c[4]=d?'#b4b4bd':'#55555f';c[5]=d?'#464852':'#c9c6cc'}
+  if(hex(prefs.accent))c[6]=prefs.accent;
+  const r=document.documentElement.style;VARS.forEach((v,i)=>r.setProperty('--'+v,c[i]));
+  r.setProperty('--on',dark(c[6])?'#fff':'#141414');r.setProperty('color-scheme',dark(c[2])?'dark':'light');
+  r.setProperty('--ui',`'${prefs.ui}',system-ui,sans-serif`);r.setProperty('--prose',`'${prefs.prose}',Georgia,serif`);
+}
+
+/* views */
+const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(props)){if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...kids.filter(k=>k!=null&&k!==false));return e};
+const field=(text,el)=>h('label',{},text,el);
+const mine=id=>chaps.filter(c=>c.bookId===id).sort((a,b)=>a.order-b.order);
+const total=id=>mine(id).reduce((s,c)=>s+(c.words||0),0);
+function cover(b){const d=h('div',{className:'cover'});if(hex(b.color))d.style.setProperty('--c',b.color);
+  if((b.cover||'').startsWith('data:image/'))d.append(h('img',{src:b.cover,alt:'Cover of '+b.title}));else d.textContent=b.title;return d}
+function confirmButton(label,key,fn){const b=h('button',{type:'button',textContent:label});b.onclick=()=>{if(delArm===key){delArm='';fn()}else{delArm=key;b.textContent='Click again to delete';setTimeout(()=>{delArm='';b.textContent=label},4000)}};return b}
+
+function home(){
+  const input=h('input',{id:'newbook',placeholder:'New book title','aria-label':'New book title'});
+  const add=()=>{const t=input.value.trim();if(!t)return input.focus();const b={id:newId(),title:t,order:Date.now(),synopsis:'',cover:'',color:''};books.push(b);save('books',b);location.hash='book-'+b.id};
+  input.onkeydown=e=>{if(e.key==='Enter')add()};
+  const shelf=h('div',{className:'shelf '+prefs.shelf});
+  for(const b of books){const t=h('a',{className:'tile',href:'#book-'+b.id},cover(b),h('div',{},h('b',{textContent:b.title}),h('div',{className:'small',textContent:mine(b.id).length+(mine(b.id).length===1?' chapter · ':' chapters · ')+total(b.id).toLocaleString()+' words'})));if(hex(b.color))t.style.setProperty('--c',b.color);shelf.append(t)}
+  return [h('h1',{textContent:me.name?me.name+"'s books":'My books'}),h('div',{className:'row'},input,h('button',{className:'main',textContent:'Add book',onclick:add})),
+    books.length?shelf:h('p',{textContent:loaded?'No books yet. Type a title above and add your first one.':'Loading your books…'})];
+}
+function addChapter(bookId){const c={id:newId(),bookId,title:'',pov:'',html:'<p><br></p>',words:0,order:Date.now(),updated:Date.now()};chaps.push(c);save('chapters',c);location.hash='write-'+c.id}
+/* one file input for the whole visit, so a redraw cannot drop a picture being chosen */
+let coverMsg='';
+const picker=document.createElement('input');picker.type='file';picker.accept='image/*';picker.id='coverfile';
+const say=t=>{coverMsg=t;const e=$('coverstatus');if(e)e.textContent=t};
+function useCover(f,id){
+  const b=books.find(x=>x.id===id);if(!f||!b)return;
+  say('Adding your picture…');
+  const r=new FileReader();r.onerror=()=>say('Your device could not read that file. Try a screenshot of the cover.');
+  r.onload=()=>{const img=new Image();
+    img.onerror=()=>say('That picture type cannot be opened. Try a JPG, PNG or a screenshot of the cover.');
+    img.onload=()=>{const c=document.createElement('canvas');c.width=400;c.height=600;const s=Math.max(400/img.width,600/img.height);
+      c.getContext('2d').drawImage(img,(400-img.width*s)/2,(600-img.height*s)/2,img.width*s,img.height*s);
+      b.cover=c.toDataURL('image/jpeg',.8);save('books',b);coverMsg='Cover added.';render()};
+    img.src=r.result};
+  r.readAsDataURL(f);
+}
+picker.onchange=()=>{useCover(picker.files[0],picker.dataset.book);picker.value=''};
+addEventListener('paste',e=>{const [view,id]=location.hash.slice(1).split('-');const f=[...e.clipboardData.files].find(x=>x.type.startsWith('image/'));if(view==='book'&&f){e.preventDefault();useCover(f,id)}});
+function book(b){
+  const set=(k,v)=>{b[k]=v;save('books',b)};
+  picker.dataset.book=b.id;
+  const title=h('input',{id:'btitle',value:b.title});title.oninput=()=>set('title',title.value);
+  const syn=h('textarea',{id:'syn',value:b.synopsis||'',maxLength:5000,placeholder:'What is this book about?'});syn.oninput=()=>set('synopsis',syn.value);
+  const color=h('input',{type:'color',id:'bcolor',value:hex(b.color)?b.color:'#8f3558'});color.onchange=()=>{set('color',color.value);render()};
+  const list=h('ol',{className:'chapters'},...mine(b.id).map((c,i)=>h('li',{},h('a',{href:'#write-'+c.id},h('span',{textContent:'Chapter '+(i+1)+(c.title?': '+c.title:'')}),h('span',{className:'small',textContent:(c.words||0).toLocaleString()+' words'})))));
+  const exp=h('button',{textContent:'Download as text'});
+  exp.onclick=()=>{
+    const text=mine(b.id).map((c,i)=>{const d=h('div',{innerHTML:clean(c.html)});return 'Chapter '+(i+1)+(c.title?': '+c.title:'')+'\n\n'+[...d.children].map(e=>e.textContent).join('\n\n')}).join('\n\n\n');
+    const a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'text/plain'})),download:(b.title.replace(/[^\p{L}\p{N} _-]/gu,'')||'book')+'.txt'});document.body.append(a);a.click();a.remove()};
+  return [h('p',{},h('a',{href:'#home',textContent:'← All books'})),h('div',{className:'two'},
+    h('div',{},cover(b),field('Book cover picture',picker),h('p',{id:'coverstatus',className:'small',role:'status',textContent:coverMsg}),b.cover?h('button',{textContent:'Remove cover',onclick:()=>{set('cover','');render()}}):null,field('Box color',color)),
+    h('div',{},field('Book title',title),field('Synopsis',syn),
+      h('h2',{textContent:'Chapters · '+total(b.id).toLocaleString()+' words'}),list,
+      h('div',{className:'row'},h('button',{className:'main',textContent:'Add chapter',onclick:()=>addChapter(b.id)}),exp,
+        confirmButton('Delete book',b.id,()=>{mine(b.id).forEach(c=>remove('chapters',c.id));chaps=chaps.filter(c=>c.bookId!==b.id);books=books.filter(x=>x!==b);remove('books',b.id);location.hash='home'}))))];
+}
+const BAR=[['B','bold'],['I','italic'],['U','underline'],['Heading','h2'],['Normal','p'],['Left','justifyLeft'],['Center','justifyCenter'],['Right','justifyRight'],['Justify','justifyFull'],['First-line indent','first'],['Indent →','in'],['← Outdent','out'],['Undo','undo'],['Redo','redo']];
+function writeView(c){
+  chap=c;const n=mine(c.bookId).indexOf(c)+1, all=mine(c.bookId);
+  ed=h('div',{id:'ed',contentEditable:'true',role:'textbox','aria-label':'Chapter text','aria-multiline':'true',spellcheck:true});
+  ed.innerHTML=clean(c.html)||'<p><br></p>';prev=words(ed);
+  const title=h('input',{id:'ctitle',value:c.title||'',placeholder:'Chapter title','aria-label':'Chapter title'});title.oninput=()=>{c.title=title.value;touch()};
+  const pov=h('input',{id:'pov',value:c.pov||'',placeholder:"Whose POV? e.g. Ada's POV",'aria-label':'Point of view'});pov.oninput=()=>{c.pov=pov.value;touch()};
+  const bar=h('div',{className:'bar',role:'toolbar'},...BAR.map(([t,cmd])=>h('button',{type:'button',textContent:t,'data-c':cmd})));
+  bar.onmousedown=e=>e.preventDefault();
+  bar.onclick=e=>{const cmd=e.target.closest('button')?.dataset.c;if(!cmd)return;if(!ed.contains(getSelection().anchorNode))ed.focus();document.execCommand('styleWithCSS',false,false);
+    if(cmd==='h2'||cmd==='p')document.execCommand('formatBlock',false,cmd);
+    else if(['first','in','out'].includes(cmd)){if(!blockAt())document.execCommand('formatBlock',false,'p');for(const el of selected()){if(cmd==='first')el.toggleAttribute('data-first');else{const v=Math.min(3,Math.max(0,(+el.dataset.indent||0)+(cmd==='in'?1:-1)));if(v)el.dataset.indent=v;else delete el.dataset.indent}}}
+    else document.execCommand(cmd);
+    changed(true)};
+  ed.oninput=e=>changed(/^(insertFrom|history|format)/.test(e.inputType||''));
+  ed.onpaste=e=>{e.preventDefault();const html=e.clipboardData.getData('text/html'),t=e.clipboardData.getData('text/plain');
+    const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const before={today:me.today,words:me.words};
+    document.execCommand('insertHTML',false,html?clean(html):t.includes('\n')?t.split(/\n+/).map(l=>'<p>'+esc(l)+'</p>').join(''):esc(t));
+    Object.assign(me,before);changed(true);publish()};
+  ed.ondrop=e=>e.preventDefault();
+  ed.onkeydown=e=>{if(e.key==='Tab'&&!e.shiftKey){const b=blockAt();if(b){e.preventDefault();b.toggleAttribute('data-first');changed(true)}}};
+  const nav=(x,t)=>x?h('a',{className:'btn',href:'#write-'+x.id,textContent:t}):null;
+  return [h('p',{},h('a',{href:'#book-'+c.bookId,textContent:'← Back to the book'})),bar,
+    h('div',{className:'card '+(prefs.page==='plain'?'plain':'')},h('div',{className:'inner'},h('div',{className:'kicker',textContent:'CHAPTER '+n}),title,pov,h('hr',{className:'rule'}),ed)),
+    h('div',{className:'status'},h('span',{id:'count',textContent:prev.toLocaleString()+' words'}),h('a',{id:'mini',href:'#sprint'}),h('span',{id:'saved'})),
+    h('div',{className:'status'},nav(all[n-2],'← Previous chapter'),nav(all[n],'Next chapter →'),h('button',{textContent:'Add chapter',onclick:()=>addChapter(c.bookId)}),
+      confirmButton('Delete chapter',c.id,()=>{chaps=chaps.filter(x=>x!==c);remove('chapters',c.id);location.hash='book-'+c.bookId}))];
+}
+const blockAt=()=>{let n=getSelection().anchorNode;while(n&&n!==ed){if(n.parentNode===ed&&n.nodeType===1)return n;n=n.parentNode}return null};
+function selected(){const s=getSelection();if(!s.rangeCount)return[];const r=s.getRangeAt(0);const l=[...ed.children].filter(e=>r.intersectsNode(e));const b=blockAt();return l.length?l:b?[b]:[]}
+function touch(){chap.updated=Date.now();save('chapters',chap)}
+function changed(noCount){
+  const n=words(ed),d=n-prev;prev=n;$('count').textContent=n.toLocaleString()+' words';chap.html=ed.innerHTML;chap.words=n;touch();
+  if(!noCount&&d){if(me.day!==day()){me.day=day();me.today=0}me.today=Math.max(0,me.today+d);
+    const s=rooms[me.room];if(running(s)){if(me.sprintId!==s.id){me.sprintId=s.id;me.words=0}me.words=Math.max(0,me.words+d)}publish()}
+}
+
+/* sprint rooms: only names and counts are shared */
+const running=s=>!!s&&Date.now()<s.endAt;
+const validRoom=c=>/^[a-z0-9]{6,20}$/.test(c);
+function join(code){const old=me.room;if(db&&old&&old!==code)write(()=>db.doc('rooms/'+old+'/writers/'+uid).delete());me.room=code;me.sprintId='';me.words=0;watchRoom();sendCounts();location.hash='sprint';render()}
+function sprint(){
+  const nameIn=h('input',{id:'name',value:me.name,maxLength:30,placeholder:'Your pen name'});nameIn.onchange=()=>{me.name=nameIn.value.trim();publish();sendCounts()};
+  if(!me.room){
+    const code=h('input',{id:'code',placeholder:'Paste an invite link or code','aria-label':'Invite link or code'});
+    return [h('h1',{textContent:'Writing sprint'}),field('Your name on the sprint board',nameIn),
+      h('div',{className:'panel'},h('p',{textContent:'Make your own sprint room, then send the invite to your friends.'}),h('button',{className:'main',textContent:'Create my sprint room',onclick:()=>join((newId()+newId()).slice(-14))})),
+      h('div',{className:'panel'},h('p',{textContent:'Were you invited?'}),h('div',{className:'row'},code,h('button',{textContent:'Join room',onclick:()=>{const c=code.value.trim().split('room-').pop().toLowerCase();validRoom(c)?join(c):note('That invite code does not look right.')}})))];
+  }
+  const link=h('input',{id:'link',readOnly:true,value:APP+'#room-'+me.room,'aria-label':'Invite link'});
+  const copy=h('button',{textContent:'Copy invite link'});copy.onclick=async()=>{try{await navigator.clipboard.writeText(link.value);copy.textContent='Copied'}catch(e){link.select()}};
+  const mins=h('input',{id:'mins',type:'number',min:1,max:720,value:60}),goal=h('input',{id:'goal',type:'number',min:1,value:3000});
+  const put=s=>{rooms[me.room]=s;const r=me.room;if(db)write(()=>db.doc('rooms/'+r).set(s));paint()};
+  const last=mine(books[0]?.id)[0];
+  return [h('h1',{textContent:'Writing sprint'}),
+    h('div',{className:'panel'},h('div',{className:'clock',id:'clock'}),h('div',{id:'goaltext'}),h('progress',{id:'prog',value:0,max:1}),
+      h('div',{className:'row'},field('Minutes',mins),field('Team word goal',goal),h('button',{className:'main',id:'start',textContent:'Start sprint',onclick:()=>put({id:newId(),goal:Math.max(1,Math.round(+goal.value||3000)),endAt:Date.now()+Math.min(720,Math.max(1,+mins.value||60))*60000})}),h('button',{id:'stop',textContent:'End sprint',onclick:()=>put({...rooms[me.room],endAt:Date.now()})})),
+      h('a',{className:'btn',href:'#home',textContent:'Pick a book and write'}),h('ol',{id:'board'})),
+    h('div',{className:'panel'},field('Invite link',link),h('div',{className:'row'},copy,h('button',{textContent:'Leave this room',onclick:()=>join('')})),h('p',{className:'small',textContent:'Anyone with this link can sign in and join your room. They see names and word counts, never your writing. Pasted words are not counted.'})),
+    field('Your name on the sprint board',nameIn)];
+}
+const clockText=s=>{if(!running(s))return'--:--';const x=Math.ceil((s.endAt-Date.now())/1000);return(x>=3600?Math.floor(x/3600)+':':'')+String(Math.floor(x/60)%60).padStart(2,'0')+':'+String(x%60).padStart(2,'0')};
+function paint(){
+  const s=rooms[me.room];
+  if($('mini'))$('mini').textContent=running(s)?'Sprint '+clockText(s)+' · '+(me.sprintId===s.id?me.words:0)+' words':'Start a sprint';
+  if(!$('board'))return;
+  const all={...writers,[uid||'me']:me};
+  const sw=w=>s&&w.sprintId===s.id?w.words||0:0,tw=w=>w.day===day()?w.today||0:0;
+  const rows=Object.entries(all).filter(([,w])=>w.room===me.room).sort((a,b)=>sw(b[1])-sw(a[1]));
+  $('board').replaceChildren(...rows.map(([id,w])=>h('li',{},h('span',{textContent:(w.name||'Writer')+(id===(uid||'me')?' (you)':'')}),h('b',{textContent:(s?sw(w).toLocaleString()+' sprint · ':'')+tw(w).toLocaleString()+' today'}))));
+  const sum=rows.reduce((a,[,w])=>a+sw(w),0);
+  $('clock').textContent=clockText(s);$('prog').max=s?s.goal:1;$('prog').value=s?sum:0;
+  $('goaltext').textContent=s?sum.toLocaleString()+' of '+Number(s.goal).toLocaleString()+' words'+(running(s)?'':' (finished)'):'No sprint running yet.';
+  $('start').disabled=running(s);$('stop').disabled=!running(s);
+}
+function style(){
+  const set=(k,v)=>{prefs[k]=v;look();save('prefs',{id:'main',...prefs});render()};
+  const pick=(k,opts)=>{const s=h('select',{id:'p-'+k},...opts.map(([v,t])=>h('option',{value:v,textContent:t})));s.value=prefs[k];s.onchange=()=>set(k,s.value);return s};
+  const sw=Object.entries(PRESETS).map(([k,c])=>{const b=h('button',{className:'swatch',title:k,'aria-label':k+' colors','aria-pressed':String(prefs.preset===k&&!prefs.bg&&!prefs.accent),onclick:()=>{prefs.bg='';prefs.accent='';set('preset',k)}});b.style.background=`linear-gradient(135deg,${c[0]} 50%,${c[6]} 50%)`;return b});
+  const col=(k,i)=>{const c=h('input',{type:'color',id:'p-'+k,value:prefs[k]||(PRESETS[prefs.preset]||PRESETS.rose)[i]});c.onchange=()=>set(k,c.value);return c};
+  const fonts=a=>a.map(f=>[f,f]);
+  return [h('h1',{textContent:'My style'}),h('div',{className:'panel'},h('h2',{textContent:'Colors'}),h('div',{className:'row'},...sw),h('div',{className:'row'},field('Background',col('bg',0)),field('Buttons and titles',col('accent',6)))),
+    h('div',{className:'panel'},field('App font',pick('ui',fonts(['Figtree','Nunito','Lora','Courier Prime']))),field('Writing font',pick('prose',fonts(['Source Serif 4','Lora','Nunito','Figtree','Courier Prime']))),
+      field('How books show on my home page',pick('shelf',[['covers','Book covers'],['boxes','Colored boxes'],['list','List']])),field('Chapter page',pick('page',[['card','Story card'],['plain','Plain page']])),h('span',{id:'saved',className:'small'}))];
+}
+function render(){
+  const [view,id]=location.hash.slice(1).split(/-(.*)/s);
+  if(view==='room'&&validRoom(id||'')){if(loaded){if(me.room!==id)return join(id);location.hash='sprint';return}}
+  ed=null;chap=null;let out;
+  const c=view==='write'&&chaps.find(x=>x.id===id), b=view==='book'&&books.find(x=>x.id===id);
+  if(c)out=writeView(c);else if(b)out=book(b);else if(view==='sprint'||view==='room')out=sprint();else if(view==='style')out=style();else out=home();
+  $('app').replaceChildren(...out.filter(Boolean));
+  const tab=view==='sprint'||view==='room'?'#sprint':view==='style'?'#style':'#home';
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  paint();
+}
+const idle=()=>!document.activeElement||!document.activeElement.matches('input,textarea,select,[contenteditable=true]');
+addEventListener('hashchange',()=>{coverMsg='';flush();note(db||!loaded?'':$('note').textContent);render();scrollTo(0,0)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
+addEventListener('beforeunload',e=>{if(pending.size){flush();e.preventDefault()}});
+setInterval(paint,1000);look();
+
+function signInView(){
+  $('app').replaceChildren(h('div',{className:'signin'},h('h1',{textContent:'Write, keep your books, sprint with friends'}),
+    h('button',{className:'main',id:'google',textContent:'Sign in with Google',onclick:()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>
+      note(e.code==='auth/unauthorized-domain'?'This web address is not yet in Firebase under Authentication, Settings, Authorized domains.':'Sign-in did not finish. Open this link in Chrome or Safari, not inside WhatsApp, then try again. ('+e.code+')'))}),
+    h('p',{className:'small',textContent:'Your drafts are saved to your own account.'})));
+}
+$('out').onclick=async()=>{flush();sendCounts();await chain;await auth.signOut();location.reload()};
+$('app').textContent='Loading…';
+function start(user){
+  uid=user.uid;db=firebase.firestore();$('out').hidden=false;note('');
+  me.name=(user.displayName||'').split(' ')[0];
+  const err=()=>note('Your data could not be loaded. Check your connection and the Firestore rules.');
+  const got=new Set();
+  const ready=k=>{got.add(k);if(!loaded&&got.size===4){loaded=true;watchRoom();render()}else if(loaded&&idle())render()};
+  const keep=(kind,docs,local)=>{const m=new Map(docs.map(x=>[x.id,{...x.data()}]));for(const[,[k,o]]of pending)if(k===kind)m.set(o.id,o);
+    return [...m.values()].map(n=>{const o=local.find(x=>x.id===n.id);return o?Object.assign(o,n):n})};
+  const sub=(kind,fn)=>lib().collection(kind).onSnapshot(s=>{fn(s.docs);ready(kind)},err);
+  sub('books',docs=>books=keep('books',docs,books).sort((a,b)=>a.order-b.order));
+  sub('chapters',docs=>chaps=keep('chapters',docs,chaps));
+  sub('prefs',docs=>{const p=docs.find(x=>x.id==='main');if(p&&!pending.has('prefs/main')){const{id,...rest}=p.data();Object.assign(prefs,rest);look()}});
+  lib().collection('profile').doc('main').get().then(s=>{if(s.exists)me={...me,...s.data()};ready('profile')},err);
+}
+auth.onAuthStateChanged(u=>{if(u){if(!db)start(u)}else signInView()});
+})();
+</script>
+</body></html>
